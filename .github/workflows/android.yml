@@ -28,14 +28,6 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK packages
-        run: |
-          yes | sdkmanager --licenses > /dev/null
-          sdkmanager --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
-
       - name: Branding gate
         run: |
           chmod +x gradlew scripts/check-branding.sh
