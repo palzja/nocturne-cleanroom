@@ -17,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
  * before ExoPlayer opens the connection, and dresses the request with the
  * headers the minting client needs.
  */
+@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
 class StreamDataSource(private val context: Context) : ResolvingDataSource.Resolver {
 
     private data class Cached(val url: String, val headers: Map<String, String>, val expiresAt: Long)
