@@ -1,0 +1,42 @@
+# Gradle / IDE
+.gradle/
+build/
+.idea/
+*.iml
+local.properties
+
+# Android build output
+*.apk
+*.aab
+*.dex
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Decoded or reverse-engineered resource trees
+decoded/
+apktool/
+*-decoded/
+decompiled/
+out/
+
+# Secrets and local credentials
+github_token.txt
+*.secret
+.env
+.env.*
+keystore.properties
+*.jks
+*.keystore
+
+# Local toolchains and caches used for verification only
+.android-sdk/
+.tools/
+cmdline-tools.zip
+
+# Internal planning notes are kept out of the published repository
+IMPLEMENTATION_PLAN.md
+
+# OS noise
+.DS_Store
+Thumbs.db

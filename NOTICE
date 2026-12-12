@@ -1,0 +1,25 @@
+Nocturne
+Copyright (C) 2026 Nocturne contributors
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+Launcher artwork
+----------------
+The Aperture Ring launcher vectors (ic_launcher_foreground.xml and
+ic_launcher_monochrome.xml) are adapted from the Nocturne reference project
+provided to the implementers as a GPL-3.0 licensed local copy. The path data is
+copied verbatim; only placement in this application is new. See LICENSE for the
+full license text.
+
+No assets, source, models, or proprietary strings from any third-party
+application are included in this repository.
