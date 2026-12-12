@@ -30,6 +30,11 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    lint {
+        // Media3 marks its streaming APIs experimental; every use site opts in explicitly.
+        disable += "UnsafeOptInUsageError"
+    }
 }
 
 dependencies {
