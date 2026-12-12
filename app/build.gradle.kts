@@ -5,7 +5,8 @@ plugins {
 
 android {
     namespace = "id.nocturne.music"
-    compileSdk = 36
+    compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "id.nocturne.music"
