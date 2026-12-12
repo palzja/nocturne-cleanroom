@@ -221,7 +221,7 @@ fun NocturneRoot() {
     }
 }
 
-private fun MediaController.toPlaybackState(previous: PlaybackState): PlaybackState {
+private fun Player.toPlaybackState(previous: PlaybackState): PlaybackState {
     val item = currentMediaItem
     return PlaybackState(
         track = item?.let { Track.from(it) } ?: previous.track,
