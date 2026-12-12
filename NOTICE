@@ -23,3 +23,13 @@ full license text.
 
 No assets, source, models, or proprietary strings from any third-party
 application are included in this repository.
+
+Streaming and catalogue extraction
+-----------------------------------
+The YouTube Music stream resolver and catalogue parser are adapted from BitChord
+(https://github.com/kushagrasinghx/BitChord) and Melo
+(https://github.com/aarush-io/melo), both GPL-3.0, which in turn build on
+InnerTubeX (https://github.com/MetrolistGroup/innertubex, GPL-3.0) and on
+Resona (MIT). Only the streaming/catalogue playback extraction code is derived
+from those projects; the application UI, branding and product behaviour are
+independently implemented from the clean-room specification.

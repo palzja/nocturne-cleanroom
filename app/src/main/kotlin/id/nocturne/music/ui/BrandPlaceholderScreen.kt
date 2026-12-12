@@ -34,7 +34,7 @@ import id.nocturne.music.R
 import id.nocturne.music.ui.theme.NocturneTheme
 
 @Composable
-fun BrandPlaceholderScreen(modifier: Modifier = Modifier) {
+fun SplashReveal(modifier: Modifier = Modifier) {
     var revealed by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         revealed = true
@@ -42,7 +42,7 @@ fun BrandPlaceholderScreen(modifier: Modifier = Modifier) {
 
     val logoAlpha by animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
-        animationSpec = tween(durationMillis = 520),
+        animationSpec = tween(durationMillis = 480),
         label = "logoAlpha",
     )
     val logoScale by animateFloatAsState(
@@ -55,18 +55,12 @@ fun BrandPlaceholderScreen(modifier: Modifier = Modifier) {
     )
     val logoRotation by animateFloatAsState(
         targetValue = if (revealed) 0f else -40f,
-        animationSpec = tween(
-            durationMillis = 900,
-            easing = FastOutSlowInEasing,
-        ),
+        animationSpec = tween(durationMillis = 820, easing = FastOutSlowInEasing),
         label = "logoRotation",
     )
     val textAlpha by animateFloatAsState(
         targetValue = if (revealed) 1f else 0f,
-        animationSpec = tween(
-            durationMillis = 520,
-            delayMillis = 260,
-        ),
+        animationSpec = tween(durationMillis = 460, delayMillis = 220),
         label = "textAlpha",
     )
 
@@ -93,7 +87,7 @@ fun BrandPlaceholderScreen(modifier: Modifier = Modifier) {
                         rotationZ = logoRotation
                     },
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
             Column(
                 modifier = Modifier.graphicsLayer { alpha = textAlpha },
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -103,17 +97,10 @@ fun BrandPlaceholderScreen(modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(6.dp))
                 Text(
                     text = stringResource(R.string.brand_tagline),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.height(32.dp))
-                Text(
-                    text = stringResource(R.string.scaffold_status),
-                    style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
@@ -124,8 +111,8 @@ fun BrandPlaceholderScreen(modifier: Modifier = Modifier) {
 
 @Preview(showBackground = true, backgroundColor = 0xFF0D0E12)
 @Composable
-private fun BrandPlaceholderPreview() {
+private fun SplashRevealPreview() {
     NocturneTheme {
-        BrandPlaceholderScreen()
+        SplashReveal()
     }
 }
