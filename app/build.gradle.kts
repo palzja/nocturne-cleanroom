@@ -27,7 +27,22 @@ android {
     }
 
 
+    buildTypes {
+        release {
+            // R8 keeps the APK smooth and small; the stable debug key means
+            // release builds still update in place on the test device.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
+        }
+    }
+
     compileOptions {
+
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
