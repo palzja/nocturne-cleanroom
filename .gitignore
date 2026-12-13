@@ -28,6 +28,8 @@ github_token.txt
 keystore.properties
 *.jks
 *.keystore
+# Stable debug signing key so CI builds update in place instead of demanding uninstall
+!keystore/nocturne-debug.jks
 
 # Local toolchains and caches used for verification only
 .android-sdk/

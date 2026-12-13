@@ -12,9 +12,20 @@ android {
         applicationId = "id.nocturne.music"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
+        // Monotonic version across CI runs so installs update in place.
+        versionCode = 1000 + ((System.getenv("GITHUB_RUN_NUMBER") ?: "0").toIntOrNull() ?: 0)
         versionName = "0.1.0"
     }
+
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/nocturne-debug.jks")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
