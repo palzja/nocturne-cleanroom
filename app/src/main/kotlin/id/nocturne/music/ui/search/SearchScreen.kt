@@ -50,6 +50,7 @@ private val suggestions = listOf("Lo-fi", "Pop Indonesia", "Jazz", "Rock", "Dang
 @Composable
 fun SearchScreen(
     onPlay: (queue: List<Track>, index: Int) -> Unit,
+    onTrackLongPress: (Track) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -125,6 +126,10 @@ fun SearchScreen(
                         onClick = {
                             dismissInput()
                             onPlay(results, index)
+                        },
+                        onLongClick = {
+                            dismissInput()
+                            onTrackLongPress(track)
                         },
                     )
                 }

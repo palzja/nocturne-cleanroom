@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -40,13 +39,16 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import id.nocturne.music.data.LocalLibraryStore
 import id.nocturne.music.data.Track
 import id.nocturne.music.playback.PlaybackService
 import id.nocturne.music.playback.PlaybackState
 import id.nocturne.music.ui.components.MiniPlayer
+import id.nocturne.music.ui.components.TrackActionsSheet
 import id.nocturne.music.ui.home.HomeScreen
 import id.nocturne.music.ui.library.LibraryScreen
 import id.nocturne.music.ui.player.PlayerScreen
+import id.nocturne.music.ui.queue.QueueScreen
 import id.nocturne.music.ui.search.SearchScreen
 import id.nocturne.music.ui.theme.BrandInk
 import id.nocturne.music.ui.theme.Moonlight
@@ -59,6 +61,7 @@ private const val ROUTE_HOME = "home"
 private const val ROUTE_LIBRARY = "library"
 private const val ROUTE_SEARCH = "search"
 private const val ROUTE_PLAYER = "player"
+private const val ROUTE_QUEUE = "queue"
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
 
@@ -77,6 +80,7 @@ fun NocturneRoot() {
     }
 
     val context = LocalContext.current
+    val libraryStore = remember(context) { LocalLibraryStore(context) }
     var controller by remember { mutableStateOf<MediaController?>(null) }
     DisposableEffect(context) {
         val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
@@ -94,7 +98,17 @@ fun NocturneRoot() {
     }
 
     var playback by remember { mutableStateOf(PlaybackState()) }
-    val history = remember { mutableStateListOf<Track>() }
+    var queue by remember { mutableStateOf(libraryStore.queueSnapshot()) }
+    var currentIndex by remember { mutableStateOf(0) }
+    var recentTracks by remember { mutableStateOf(libraryStore.recentlyPlayed()) }
+    var likedTracks by remember { mutableStateOf(libraryStore.liked()) }
+    var actionTrack by remember { mutableStateOf<Track?>(null) }
+
+    fun rebuildQueue(player: Player): List<Track> = buildList {
+        for (index in 0 until player.mediaItemCount) {
+            Track.from(player.getMediaItemAt(index))?.let(::add)
+        }
+    }
 
     LaunchedEffect(controller) {
         val active = controller ?: return@LaunchedEffect
@@ -111,9 +125,12 @@ fun NocturneRoot() {
         while (isActive) {
             playback = active.toPlaybackState(playback)
             playback.track?.let { track ->
-                if (history.firstOrNull()?.videoId != track.videoId) {
-                    history.removeAll { it.videoId == track.videoId }
-                    history.add(0, track)
+                val snapshot = rebuildQueue(active)
+                if (snapshot.isNotEmpty()) queue = snapshot
+                currentIndex = active.currentMediaItemIndex.coerceAtLeast(0)
+                if (recentTracks.firstOrNull()?.videoId != track.videoId) {
+                    libraryStore.recordPlayed(track)
+                    recentTracks = libraryStore.recentlyPlayed()
                 }
             }
             delay(400)
@@ -121,17 +138,51 @@ fun NocturneRoot() {
         active.removeListener(listener)
     }
 
-    fun playQueue(queue: List<Track>, index: Int) {
+    fun playQueue(queueTracks: List<Track>, index: Int) {
         val active = controller ?: return
-        val safeIndex = index.coerceIn(0, (queue.size - 1).coerceAtLeast(0))
-        active.setMediaItems(queue.map(Track::toMediaItem), safeIndex, 0L)
+        if (queueTracks.isEmpty()) return
+        val safeIndex = index.coerceIn(0, queueTracks.size - 1)
+        active.setMediaItems(queueTracks.map(Track::toMediaItem), safeIndex, 0L)
         active.prepare()
         active.play()
+        queue = queueTracks
+        currentIndex = safeIndex
+        libraryStore.saveQueue(queueTracks)
+        libraryStore.recordPlayed(queueTracks[safeIndex])
+        recentTracks = libraryStore.recentlyPlayed()
     }
 
     fun toggle() {
         val active = controller ?: return
         if (active.isPlaying) active.pause() else active.play()
+    }
+
+    fun saveQueueSnapshot() {
+        val active = controller ?: return
+        val snapshot = rebuildQueue(active)
+        if (snapshot.isNotEmpty()) {
+            queue = snapshot
+            libraryStore.saveQueue(snapshot)
+        }
+    }
+
+    fun toggleLike(track: Track) {
+        libraryStore.toggleLiked(track)
+        likedTracks = libraryStore.liked()
+    }
+
+    fun playNext(track: Track) {
+        val active = controller ?: return
+        val insertAt = (active.currentMediaItemIndex + 1)
+            .coerceIn(0, active.mediaItemCount)
+        active.addMediaItem(insertAt, track.toMediaItem())
+        saveQueueSnapshot()
+    }
+
+    fun addToQueue(track: Track) {
+        val active = controller ?: return
+        active.addMediaItem(track.toMediaItem())
+        saveQueueSnapshot()
     }
 
     if (showIntro) {
@@ -142,12 +193,12 @@ fun NocturneRoot() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
-    val playerVisible = currentRoute == ROUTE_PLAYER
+    val fullScreenRoute = currentRoute == ROUTE_PLAYER || currentRoute == ROUTE_QUEUE
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
-            if (!playerVisible) {
+            if (!fullScreenRoute) {
                 Column {
                     if (playback.track != null) {
                         MiniPlayer(
@@ -157,6 +208,10 @@ fun NocturneRoot() {
                             },
                             onToggle = { toggle() },
                             onNext = { controller?.seekToNextMediaItem() },
+                            onPrevious = { controller?.seekToPreviousMediaItem() },
+                            onOpenQueue = {
+                                navController.navigate(ROUTE_QUEUE) { launchSingleTop = true }
+                            },
                         )
                     }
                     NavigationBar(containerColor = BrandInk, tonalElevation = 0.dp) {
@@ -194,18 +249,27 @@ fun NocturneRoot() {
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (playerVisible) Modifier
+                    if (fullScreenRoute) Modifier
                     else Modifier.padding(padding),
                 ),
         ) {
             composable(ROUTE_HOME) {
-                HomeScreen(onPlay = { queue, index -> playQueue(queue, index) })
+                HomeScreen(onPlay = { tracks, index -> playQueue(tracks, index) })
             }
             composable(ROUTE_LIBRARY) {
-                LibraryScreen(history = history, onPlay = { queue, index -> playQueue(queue, index) })
+                LibraryScreen(
+                    recentlyPlayed = recentTracks,
+                    liked = likedTracks,
+                    activeQueue = queue,
+                    onPlay = { tracks, index -> playQueue(tracks, index) },
+                    onTrackLongPress = { actionTrack = it },
+                )
             }
             composable(ROUTE_SEARCH) {
-                SearchScreen(onPlay = { queue, index -> playQueue(queue, index) })
+                SearchScreen(
+                    onPlay = { tracks, index -> playQueue(tracks, index) },
+                    onTrackLongPress = { actionTrack = it },
+                )
             }
             composable(ROUTE_PLAYER) {
                 PlayerScreen(
@@ -215,9 +279,35 @@ fun NocturneRoot() {
                     onNext = { controller?.seekToNextMediaItem() },
                     onPrevious = { controller?.seekToPreviousMediaItem() },
                     onSeek = { position -> controller?.seekTo(position) },
+                    onOpenQueue = {
+                        navController.navigate(ROUTE_QUEUE) { launchSingleTop = true }
+                    },
+                )
+            }
+            composable(ROUTE_QUEUE) {
+                QueueScreen(
+                    queue = queue,
+                    currentIndex = currentIndex,
+                    onBack = { navController.popBackStack() },
+                    onSelect = { index ->
+                        controller?.seekTo(index, 0L)
+                        controller?.play()
+                    },
+                    onTrackLongPress = { actionTrack = it },
                 )
             }
         }
+    }
+
+    actionTrack?.let { track ->
+        TrackActionsSheet(
+            track = track,
+            isLiked = likedTracks.any { it.videoId == track.videoId },
+            onDismiss = { actionTrack = null },
+            onToggleLike = { toggleLike(track) },
+            onPlayNext = { playNext(track) },
+            onAddToQueue = { addToQueue(track) },
+        )
     }
 }
 

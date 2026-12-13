@@ -17,12 +17,23 @@ import id.nocturne.music.data.Track
 import id.nocturne.music.ui.components.TrackRow
 import id.nocturne.music.ui.theme.MutedInk
 
+private data class LibrarySection(val title: String, val tracks: List<Track>)
+
 @Composable
 fun LibraryScreen(
-    history: List<Track>,
+    recentlyPlayed: List<Track>,
+    liked: List<Track>,
+    activeQueue: List<Track>,
     onPlay: (queue: List<Track>, index: Int) -> Unit,
+    onTrackLongPress: (Track) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val sections = listOf(
+        LibrarySection("Recently played", recentlyPlayed),
+        LibrarySection("Liked songs", liked),
+        LibrarySection("Active queue", activeQueue),
+    ).filter { it.tracks.isNotEmpty() }
+
     Column(modifier.fillMaxSize()) {
         Text(
             text = "Library",
@@ -30,23 +41,34 @@ fun LibraryScreen(
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 6.dp),
         )
-        Text(
-            text = "Recently played",
-            style = MaterialTheme.typography.titleMedium,
-            color = MutedInk,
-            modifier = Modifier.padding(start = 20.dp, top = 10.dp, bottom = 8.dp),
-        )
-        if (history.isEmpty()) {
+        if (sections.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("Songs you play will appear here.", color = MutedInk)
             }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 24.dp),
-            ) {
-                itemsIndexed(history, key = { _, track -> track.videoId }) { index, track ->
-                    TrackRow(track = track, onClick = { onPlay(history, index) })
+            return@Column
+        }
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 24.dp),
+        ) {
+            sections.forEach { section ->
+                item(key = "header-${section.title}") {
+                    Text(
+                        text = section.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MutedInk,
+                        modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp),
+                    )
+                }
+                itemsIndexed(
+                    section.tracks,
+                    key = { _, track -> "${section.title}-${track.videoId}" },
+                ) { index, track ->
+                    TrackRow(
+                        track = track,
+                        onClick = { onPlay(section.tracks, index) },
+                        onLongClick = { onTrackLongPress(track) },
+                    )
                 }
             }
         }
