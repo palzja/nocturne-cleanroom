@@ -34,6 +34,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import id.nocturne.music.data.Track
@@ -55,6 +57,13 @@ fun SearchScreen(
     var loading by remember { mutableStateOf(false) }
     var searched by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val focusManager = LocalFocusManager.current
+    val keyboard = LocalSoftwareKeyboardController.current
+
+    fun dismissInput() {
+        keyboard?.hide()
+        focusManager.clearFocus()
+    }
 
     fun runSearch(text: String) {
         val trimmed = text.trim()
@@ -62,6 +71,7 @@ fun SearchScreen(
         query = trimmed
         loading = true
         searched = true
+        dismissInput()
         scope.launch {
             results = YouTubeCatalog.search(trimmed)
             loading = false
@@ -110,7 +120,13 @@ fun SearchScreen(
                 contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp),
             ) {
                 itemsIndexed(results, key = { _, track -> track.videoId }) { index, track ->
-                    TrackRow(track = track, onClick = { onPlay(results, index) })
+                    TrackRow(
+                        track = track,
+                        onClick = {
+                            dismissInput()
+                            onPlay(results, index)
+                        },
+                    )
                 }
             }
 
